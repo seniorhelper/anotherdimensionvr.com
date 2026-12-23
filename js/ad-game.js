@@ -271,7 +271,7 @@ export class Game {
   vr() {
     const b = VRButton.createButton(this.R); b.id = 'vr-btn'; b.removeAttribute('style'); $('#vr-slot').appendChild(b); new MutationObserver(() => b.removeAttribute('style')).observe(b, { attributes: true, attributeFilter: ['style'] });
     this.ctrl = [0, 1].map(i => { const c = this.R.xr.getController(i); c.addEventListener('selectstart', () => { this.xrShift = true; }); this.rig.add(c); const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(0, 0, -0.4)]), new THREE.LineBasicMaterial({ color: 0xffffff })); c.add(ln); return c; });
-    this.R.xr.addEventListener('sessionstart', () => { this.inVR = true; Audio.init(); document.body.classList.add('in-vr'); if (this.mode !== 'play') this.play(Math.min(SAVE.unlocked - 1, 19)); });
+    this.R.xr.addEventListener('sessionstart', () => { this.inVR = true; Audio.init(); document.body.classList.add('in-vr'); if (this.mode !== 'play') { const n = Math.min(SAVE.unlocked - 1, 19); this.play(window.VRPass && !VRPass.ok(n) ? 0 : n); } });
     this.R.xr.addEventListener('sessionend', () => { this.inVR = false; this.xr = null; document.body.classList.remove('in-vr'); this.cam.position.set(0, 0, 0); });
   }
   readXR() {
@@ -283,7 +283,7 @@ export class Game {
     const q = this.R.xr.getCamera().getWorldQuaternion(new THREE.Quaternion()); o.yaw = new THREE.Euler().setFromQuaternion(q, 'YXZ').y; this.xr = o;
   }
   /* ---------- flow ---------- */
-  play(n) { this.mode = 'play'; this.loadLevel(n); document.body.classList.add('playing'); this.hideAll(); $('#hud').hidden = false; $('#touch').hidden = !IS_TOUCH; if (!IS_TOUCH && !this.inVR) this.R.domElement.requestPointerLock && this.R.domElement.requestPointerLock(); this.banner(this.L); }
+  play(n) { if (window.VRPass && !VRPass.ok(n)) { VRPass.ask(null, this.R.xr.getSession()); return; } this.mode = 'play'; this.loadLevel(n); document.body.classList.add('playing'); this.hideAll(); $('#hud').hidden = false; $('#touch').hidden = !IS_TOUCH; if (!IS_TOUCH && !this.inVR) this.R.domElement.requestPointerLock && this.R.domElement.requestPointerLock(); this.banner(this.L); }
   pause() { if (this.mode !== 'play') return; this.mode = 'paused'; this.showPanel('pause'); }
   resume() { this.mode = 'play'; this.hideAll(); $('#hud').hidden = false; if (!IS_TOUCH) this.R.domElement.requestPointerLock && this.R.domElement.requestPointerLock(); }
   toTitle() { this.mode = 'title'; document.body.classList.remove('playing'); document.exitPointerLock && document.exitPointerLock(); Audio.stopMusic(); $('#hud').hidden = true; $('#touch').hidden = true; this.loadLevel(Math.max(0, Math.min(19, SAVE.unlocked - 1)) - (Math.max(0, Math.min(19, SAVE.unlocked - 1)) % 5), true); this.showPanel('title'); }
